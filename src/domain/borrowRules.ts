@@ -50,15 +50,13 @@ export function canBorrow(items: readonly Equipment[], id: number, userId: strin
  */
 export function borrowItem(items: readonly Equipment[], id: number, userId: string): Equipment[] {
   //return todo("CP3 borrowItem", items, id, userId);
-  if (canBorrow(items, id, userId) == false) {
-    throw new Error("ไม่สามารถยืมอุปกรณ์ชิ้นนี้ได้");
+  if (!canBorrow(items, id, userId)) {
+    throw new Error('ยืมไม่ได้: ไม่มีอุปกรณ์นี้ ถูกยืมไปแล้ว หรือยืมครบ ' + MAX_BORROW + ' ขึ้นแล้ว');
   }
-  return items.map(function(item)  {
-    if (item.id === id) {
-      return { ...item, status: "borrowed", borrowedBy: userId };
-    }
-    return item;
-  });
+  return items.map(
+    (item): Equipment =>
+      item.id === id ? { ...item, status: 'borrowed', borrowedBy: userId } : item,
+  );
 }
 
 /**
@@ -66,22 +64,17 @@ export function borrowItem(items: readonly Equipment[], id: number, userId: stri
  * ถ้าไม่มี id นี้ หรือชิ้นนั้นไม่ได้ถูกยืมอยู่ ให้ throw
  */
 export function returnItem(items: readonly Equipment[], id: number): Equipment[] {
- const item = items.find(function(item) {
-    return item.id === id;
-  });
-  if (item == undefined){
-    throw new Error (`ไม่พบอุปกรณ์ชิ้นนี้${id}`);
+ const target = items.find((it) => it.id === id);
+  if (target === undefined) {
+    throw new Error('คืนไม่ได้: ไม่มีอุปกรณ์นี้');
   }
-  if (item.status !== "borrowed") {
-    throw new Error (`อุปกรณ์ชิ้นนี้ไม่ได้ถูกยืมอยู่${id}`);
+  if (target.status !== 'borrowed') {
+    throw new Error('คืนไม่ได้: อุปกรณ์ชิ้นนี้ไม่ได้ถูกยืม')
   }
-  return items.map(function(item) {
-    if (item.id === id) {
-      const {borrowedBy, ...rest} = item;
-      return { ...rest, status: "available"};
-    }
-    return item;
-  });
+  return items.map(
+    (item): Equipment =>
+      item.id === id ? {id: item.id, name: item.name, status: 'available' } : item,
+  );
 }
 
 // ---------- CP4 ----------
@@ -93,17 +86,12 @@ export function returnItem(items: readonly Equipment[], id: number): Equipment[]
  *   ระวัง: items.length + 1 ได้ id ซ้ำ หลังลบรายการกลางออก
  */
 export function addItem(items: readonly Equipment[], name: string): Equipment[] {
-  const trimmedName = name.trim();
-  if (!trimmedName) {
-    throw new Error("ชื่ออุปกรณ์ไม่สามารถเว้นว่างได้");
+  const trimmed = name.trim();
+  if(trimmed === ''){
+    throw new Error('เพิ่มไม่ได้: ต้องใส่ชื่ออุปกรณ์');
   }
-  const maxId = items.reduce((max, item) => (item.id > max ? item.id : max), 0);
-  const newItem : Equipment  = {
-    id: maxId + 1,
-    name: trimmedName,
-    status: "available",
-  };
-  return [...items, newItem];
+  const maxId = items.reduce((max, item) => Math.max(max, item.id), 0);
+  return [...items, {id: maxId + 1, name: trimmed, status:'available' }];
 }
 
 /** คืน array ใหม่ที่ไม่มีอุปกรณ์ id นี้ */
